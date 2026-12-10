@@ -70,6 +70,15 @@ The app has two tabs:
   behavioral prep, and progress checkboxes are saved in the browser only. See
   `insights.py`.
 
+## Automatic updates
+
+`.github/workflows/update-questions.yml` runs daily (and on demand from the Actions
+tab). If either upstream repository has new commits, it checks that the data still
+parses with healthy counts, then commits the new versions to
+`source-versions.json`. That push makes Vercel redeploy with the new questions.
+If the counts drop sharply, the run fails and nothing is published. Behavioral
+prompts are written in `app.py`, so they only change when you edit them.
+
 ## Refresh sources from the command line
 
 ```powershell
