@@ -77,6 +77,7 @@ function renderCard(question) {
   const windows = (question.time_windows || [])
     .map((window) => `<span class="window-tag">${escapeHtml(window)}</span>`)
     .join("");
+  const trending = question.trending ? `<span class="trend-pill">Trending · last 30 days</span>` : "";
   const company = question.company
     ? `<span>${escapeHtml(question.company)} · position not specified</span>`
     : `<span>General practice · not company-specific</span>`;
@@ -88,8 +89,12 @@ function renderCard(question) {
     : "";
   const rate = Number.parseFloat(question.acceptance_rate);
   const frequency = Number.parseFloat(question.frequency);
+  const popularity = question.company_count > 1
+    ? `Asked by ${question.company_count} companies${question.asked_by?.length ? ` (${question.asked_by.slice(0, 3).join(", ")}…)` : ""}`
+    : "";
   const metrics = [
     Number.isFinite(frequency) ? `All-time frequency ${frequency.toFixed(1)}` : "",
+    popularity,
     Number.isFinite(rate) ? `Acceptance ${(rate * 100).toFixed(1)}%` : "",
   ].filter(Boolean).join(" · ");
 
@@ -98,6 +103,7 @@ function renderCard(question) {
       <div class="card-topline">
         <span class="type-pill ${escapeHtml(question.type)}">${typeLabel}</span>
         ${difficulty}
+        ${trending}
       </div>
       <h3>${escapeHtml(question.title)}</h3>
       ${topics ? `<div class="tag-row">${topics}</div>` : ""}
@@ -181,7 +187,7 @@ function loadMoreQuestions() {
 
 function scheduleSearch() {
   window.clearTimeout(searchTimer);
-  searchTimer = window.setTimeout(loadQuestions, 180);
+  searchTimer = window.setTimeout(reloadActive, 180);
 }
 
 async function refreshSources() {
@@ -218,4 +224,151 @@ for (const element of [
 elements.refreshButton.addEventListener("click", refreshSources);
 elements.loadMoreButton.addEventListener("click", loadMoreQuestions);
 
-loadQuestions();
+// ---- Tabs: questions and prep path ----
+
+const tabs = document.querySelectorAll(".tab");
+const panels = { path: "#panel-path" };
+let activeTab = "questions";
+
+function safeUrl(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.href : "";
+  } catch {
+    return "";
+  }
+}
+
+function showTab(name) {
+  activeTab = name;
+  for (const tab of tabs) {
+    const selected = tab.dataset.tab === name;
+    tab.classList.toggle("active", selected);
+    tab.setAttribute("aria-selected", String(selected));
+  }
+  elements.resultsSection.hidden = name !== "questions";
+  for (const [key, selector] of Object.entries(panels)) {
+    document.querySelector(selector).hidden = key !== name;
+  }
+  for (const field of document.querySelectorAll(".questions-only")) field.hidden = name !== "questions";
+  reloadActive();
+}
+
+function reloadActive() {
+  if (activeTab === "questions") loadQuestions();
+  else if (activeTab === "path") loadPath();
+}
+
+async function getJson(path, params) {
+  const response = await fetch(`${path}?${new URLSearchParams(params)}`);
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || "Request failed.");
+  return data;
+}
+
+const companyParam = () => ({ company: elements.company.value.trim() });
+
+// Topic multi-select: nothing ticked means all topics
+const topicMenu = document.querySelector("#topics");
+const allTopics = document.querySelector("#topics-all");
+const topicBoxes = [...topicMenu.querySelectorAll("input[value]")];
+const selectedTopics = () => topicBoxes.filter((box) => box.checked);
+
+topicMenu.addEventListener("change", (event) => {
+  if (event.target === allTopics) for (const box of topicBoxes) box.checked = false;
+  const selected = selectedTopics();
+  allTopics.checked = !selected.length;
+  document.querySelector("#topics-summary").textContent = !selected.length
+    ? "All topics"
+    : selected.length === 1 ? selected[0].parentElement.textContent.trim() : `${selected.length} topics`;
+});
+document.addEventListener("click", (event) => {
+  if (!topicMenu.contains(event.target)) topicMenu.open = false;
+});
+topicMenu.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape") return;
+  topicMenu.open = false;
+  topicMenu.querySelector("summary").focus();
+});
+
+// Prep path, with checkbox progress kept in this browser only
+function readProgress() {
+  try { return new Set(JSON.parse(localStorage.getItem("prep-progress") || "[]")); } catch { return new Set(); }
+}
+function saveProgress(done) {
+  try { localStorage.setItem("prep-progress", JSON.stringify([...done])); } catch { /* storage unavailable */ }
+}
+
+async function loadPath() {
+  const error = document.querySelector("#path-error");
+  const output = document.querySelector("#path-output");
+  error.hidden = true;
+  try {
+    const params = {
+      ...companyParam(),
+      role: elements.position.value.trim(),
+      level: document.querySelector("#level").value,
+      weeks: document.querySelector("#weeks").value,
+      hours: document.querySelector("#hours").value,
+      topics: selectedTopics().map((box) => box.value).join(","),
+    };
+    renderPath(await getJson("/api/path", params), output);
+  } catch (failure) {
+    output.innerHTML = "";
+    error.textContent = failure.message;
+    error.hidden = false;
+  }
+}
+
+function pathItem(item, done, key) {
+  const id = `${key}:${item.title}`;
+  const meta = item.difficulty
+    ? `<span class="difficulty ${escapeHtml(item.difficulty.toLowerCase())}">${escapeHtml(item.difficulty)}</span>`
+    : `<span class="tag">${escapeHtml(item.kind)}</span>`;
+  const title = item.link && safeUrl(item.link)
+    ? `<a href="${escapeHtml(safeUrl(item.link))}" target="_blank" rel="noreferrer">${escapeHtml(item.title)}</a>`
+    : escapeHtml(item.title);
+  const extra = [
+    item.trending ? '<span class="trend-pill">Trending</span>' : "",
+    item.company_count > 1 ? `<span class="muted">asked by ${item.company_count} companies</span>` : "",
+  ].join(" ");
+  return `<label class="path-item"><input type="checkbox" data-id="${escapeHtml(id)}"${done.has(id) ? " checked" : ""}>
+    <span>${title}</span>${meta}${extra}</label>`;
+}
+
+function renderPath(path, output) {
+  const done = readProgress();
+  const who = path.company ? `${path.company}, ` : "General path, ";
+  const weeks = path.weekly_plan.map((week) => {
+    const items = [
+      ...week.coding.map((item) => pathItem(item, done, `w${week.week}`)),
+      ...week.other.map((item) => pathItem(item, done, `w${week.week}`)),
+    ].join("");
+    return `<section class="week-card"><h3>Week ${week.week}<span class="muted"> · ${escapeHtml(week.focus)}</span></h3>${items || '<p class="muted">Rest and review.</p>'}</section>`;
+  }).join("");
+  const mix = path.patterns.map((p) => `<span class="tag">${escapeHtml(p.label)} ${p.share}%</span>`).join("");
+  output.innerHTML = `
+    <div class="path-summary">
+      <strong>${escapeHtml(who)}${escapeHtml(path.level)} · ${path.weeks} weeks × ${path.hours_per_week} h</strong>
+      <span>${path.coding_count} coding · ${path.design_count} system design · ${path.behavioral_count} behavioral</span>
+    </div>
+    <div class="tag-row">${mix}</div>
+    <ul class="path-notes">${path.notes.map((n) => `<li>${escapeHtml(n)}</li>`).join("")}</ul>
+    ${weeks}`;
+  output.querySelectorAll("input[type=checkbox]").forEach((box) => box.addEventListener("change", () => {
+    const saved = readProgress();
+    if (box.checked) saved.add(box.dataset.id); else saved.delete(box.dataset.id);
+    saveProgress(saved);
+  }));
+}
+
+for (const tab of tabs) {
+  tab.addEventListener("click", () => {
+    showTab(tab.dataset.tab);
+    history.replaceState(null, "", tab.dataset.tab === "questions" ? location.pathname : `#${tab.dataset.tab}`);
+  });
+}
+document.querySelector("#path-button").addEventListener("click", loadPath);
+
+const initialTab = location.hash.slice(1);
+if (panels[initialTab]) showTab(initialTab); else loadQuestions();

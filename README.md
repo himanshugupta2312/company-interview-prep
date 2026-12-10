@@ -55,6 +55,22 @@ Vercel functions cannot update their deployed source files at runtime.
   checks for changes in those repositories; it cannot guarantee that any
   interview report is exhaustive or current.
 
+## Prep path
+
+The app has two tabs:
+
+- **Questions** - with a company selected, questions are ranked by upstream
+  frequency (recent windows weighted higher). Each card shows how many companies
+  ask it and whether it is in the 30-day list.
+- **Prep path** - builds a short plan from level, weeks and hours per week,
+  optionally limited to one or more coding topics (default: all). With a company
+  it is picked from that company's list (questions many companies ask are
+  preferred over one-off hard problems); without one it is a general path from
+  questions many companies ask. A pattern-coverage rule keeps core topics
+  represented, senior and staff levels shift time toward system design and
+  behavioral prep, and progress checkboxes are saved in the browser only. See
+  `insights.py`.
+
 ## Refresh sources from the command line
 
 ```powershell
@@ -70,6 +86,7 @@ python -m unittest discover -s tests -v
 ## Layout
 
 - `app.py` - local web server, data parsing, filtering, and refresh endpoint.
+- `insights.py` - frequency ranking and prep-path generator.
 - `requirements.txt` - Python dependencies for the app and its deployment.
 - `pyproject.toml` - Vercel build hook that fetches upstream source data.
 - `web\` - responsive browser UI.

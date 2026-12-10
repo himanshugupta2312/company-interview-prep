@@ -18,6 +18,7 @@ from urllib.parse import parse_qs, quote, urlparse
 
 from flask import Flask, jsonify, request, send_from_directory
 
+import insights
 from scripts.fetch_sources import REPOSITORY_ROOT, SOURCES, SourceUpdateError, fetch_source
 
 
@@ -238,11 +239,16 @@ def _read_leetcode_questions() -> tuple[list[dict[str, object]], list[str]]:
                                     relative_path,
                                 ),
                                 "time_windows": [],
+                                "window_freq": {},
                                 "search_text": "",
                             }
                             by_question[key] = question
                         if window not in question["time_windows"]:
                             question["time_windows"].append(window)
+                        try:
+                            question["window_freq"][window] = float(row.get("Frequency") or 0)
+                        except ValueError:
+                            pass
                         if window == "All time":
                             question["frequency"] = (row.get("Frequency") or "").strip()
                             question["acceptance_rate"] = (
@@ -347,6 +353,7 @@ def _load_question_data() -> tuple[list[dict[str, object]], list[str], list[dict
         }
         for index, question in enumerate(BEHAVIORAL_QUESTIONS, start=1)
     ]
+    insights.annotate_questions(leetcode)
     return leetcode, companies, system_design + behavioral
 
 
@@ -413,7 +420,14 @@ def _get_questions(filters: dict[str, str]) -> dict[str, object]:
                 continue
             results.append(question)
 
-    results.sort(key=lambda item: (str(item["type"]), str(item["title"]).casefold()))
+    # With a company selected, list its most frequently asked questions first.
+    results.sort(
+        key=lambda item: (
+            str(item["type"]),
+            -insights.score(item) if selected_company and item["type"] == "leetcode" else 0,
+            str(item["title"]).casefold(),
+        )
+    )
     try:
         refreshed_at = json.loads(REFRESH_MARKER.read_text(encoding="utf-8")).get("refreshed_at")
     except FileNotFoundError:
@@ -445,6 +459,47 @@ def _get_questions(filters: dict[str, str]) -> dict[str, object]:
     }
 
 
+def _selected_company(requested: str) -> str | None:
+    _, companies, _ = _load_question_data()
+    return next((c for c in companies if c.casefold() == requested.strip().casefold()), None)
+
+
+def get_path(filters: dict[str, str]) -> dict[str, object]:
+    level = filters.get("level", "senior").casefold()
+    if level not in insights.LEVELS:
+        raise ValueError(f"Level must be one of: {', '.join(insights.LEVELS)}.")
+    requested = filters.get("company", "").strip()
+    topics = tuple(t for t in filters.get("topics", "").split(",") if t)
+    if unknown := [t for t in topics if t not in insights.PATTERN_LABELS]:
+        raise ValueError(f"Unknown topic: {', '.join(unknown)}")
+    with SOURCE_LOCK:
+        leetcode, _, general = _load_question_data()
+        company = _selected_company(requested)
+        if requested and not company:
+            raise ValueError(f"Unknown company: {requested}")
+        try:
+            weeks = int(filters.get("weeks", "4"))
+            hours = int(filters.get("hours", "8"))
+        except ValueError as error:
+            raise ValueError("Weeks and hours must be integers.") from error
+        return insights.build_path(
+            leetcode,
+            general,
+            company=company,
+            level=level,
+            weeks=weeks,
+            hours_per_week=hours,
+            role_keywords=_position_keywords(filters.get("role", "")),
+            topics=topics,
+        )
+
+
+API_ROUTES = {
+    "/api/questions": get_questions,
+    "/api/path": get_path,
+}
+
+
 @app.get("/")
 def index():
     return send_from_directory(WEB_DIRECTORY, "index.html")
@@ -456,11 +511,14 @@ def static_asset():
     return send_from_directory(WEB_DIRECTORY, request.path.lstrip("/"))
 
 
-@app.get("/api/questions")
-def questions_api():
+@app.get("/api/<name>")
+def api_route(name: str):
+    handler = API_ROUTES.get(f"/api/{name}")
+    if handler is None:
+        return jsonify({"error": "Not found"}), 404
     filters = request.args.to_dict()
     try:
-        return jsonify(get_questions(filters))
+        return jsonify(handler(filters))
     except ValueError as error:
         return jsonify({"error": str(error)}), 400
     except (SourceUpdateError, OSError) as error:
@@ -544,11 +602,11 @@ class InterviewPrepHandler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         parsed_url = urlparse(self.path)
-        if parsed_url.path == "/api/questions":
+        if parsed_url.path in API_ROUTES:
             query = parse_qs(parsed_url.query)
             filters = {key: values[0] for key, values in query.items() if values}
             try:
-                self._send_json(200, get_questions(filters))
+                self._send_json(200, API_ROUTES[parsed_url.path](filters))
             except ValueError as error:
                 self._send_json(400, {"error": str(error)})
             except (SourceUpdateError, OSError) as error:

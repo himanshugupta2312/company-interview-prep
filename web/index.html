@@ -39,7 +39,7 @@
             <span>Position <span class="optional">(optional)</span></span>
             <input id="position" type="text" placeholder="e.g. Backend Engineer" autocomplete="off">
           </label>
-          <label class="field">
+          <label class="field questions-only">
             <span>Question type</span>
             <select id="type">
               <option value="all">All question types</option>
@@ -48,11 +48,11 @@
               <option value="behavioral">Behavioral</option>
             </select>
           </label>
-          <label class="field">
+          <label class="field questions-only">
             <span>Search questions</span>
             <input id="search" type="search" placeholder="Search titles or topics" autocomplete="off">
           </label>
-          <label class="field">
+          <label class="field questions-only">
             <span>LeetCode difficulty</span>
             <select id="difficulty">
               <option value="">Any difficulty</option>
@@ -61,7 +61,7 @@
               <option value="hard">Hard</option>
             </select>
           </label>
-          <label class="field">
+          <label class="field questions-only">
             <span>Asked in</span>
             <select id="period">
               <option value="">Any time window</option>
@@ -73,7 +73,58 @@
             </select>
           </label>
         </div>
-        <p id="position-notice" class="filter-note"></p>
+        <p id="position-notice" class="filter-note questions-only"></p>
+      </section>
+
+      <nav class="tabs" role="tablist" aria-label="Sections">
+        <button class="tab active" role="tab" data-tab="questions" aria-selected="true">Questions</button>
+        <button class="tab" role="tab" data-tab="path" aria-selected="false">Prep path</button>
+      </nav>
+
+      <section id="panel-path" class="panel" hidden aria-live="polite">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">PREP PATH</p>
+            <h2>A short plan instead of 1,000 questions</h2>
+            <p class="panel-copy">Uses the company chosen above (leave it blank for a general path). Questions are picked by how often the company asks them, with recent lists weighted higher.</p>
+          </div>
+        </div>
+        <div class="form-grid path-form">
+          <label class="field"><span>Level</span>
+            <select id="level">
+              <option value="junior">Junior / new grad</option>
+              <option value="mid">Mid-level</option>
+              <option value="senior" selected>Senior</option>
+              <option value="staff">Staff and above</option>
+            </select>
+          </label>
+          <label class="field"><span>Weeks until interview</span><input id="weeks" type="number" min="1" max="12" value="4"></label>
+          <label class="field"><span>Hours per week</span><input id="hours" type="number" min="2" max="40" value="8"></label>
+          <div class="field">
+            <span>Topics</span>
+            <details id="topics" class="multi-select">
+              <summary id="topics-summary">All topics</summary>
+              <div class="multi-options" role="group" aria-label="Topics">
+                <label><input id="topics-all" type="checkbox" checked> All topics</label>
+                <label><input type="checkbox" value="arrays"> Arrays, strings &amp; hashing</label>
+                <label><input type="checkbox" value="windows"> Two pointers &amp; sliding window</label>
+                <label><input type="checkbox" value="binary-search"> Binary search</label>
+                <label><input type="checkbox" value="linked-list"> Linked lists</label>
+                <label><input type="checkbox" value="stack-heap"> Stacks, queues &amp; heaps</label>
+                <label><input type="checkbox" value="trees"> Trees &amp; tries</label>
+                <label><input type="checkbox" value="greedy"> Greedy &amp; intervals</label>
+                <label><input type="checkbox" value="backtracking"> Backtracking</label>
+                <label><input type="checkbox" value="graphs"> Graphs &amp; grids</label>
+                <label><input type="checkbox" value="dp"> Dynamic programming</label>
+                <label><input type="checkbox" value="design"> Data-structure design</label>
+                <label><input type="checkbox" value="math-bits"> Math &amp; bit tricks</label>
+              </div>
+            </details>
+          </div>
+          <button id="path-button" class="refresh-button path-button" type="button">Build my path</button>
+        </div>
+        <p id="path-error" class="error-message" role="alert" hidden></p>
+        <div id="path-output"></div>
       </section>
 
       <section class="results-section" aria-live="polite" aria-busy="false">
