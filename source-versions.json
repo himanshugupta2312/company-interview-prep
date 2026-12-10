@@ -1,0 +1,11 @@
+{
+  "versions": {
+    "leetcode-company-wise-problems": "2b71796266751b4736a7ef180efb6847879166ee",
+    "system-design-notes": "9d8388721e7231442763ad37398b8d82224aa68f"
+  },
+  "counts": {
+    "companies": 470,
+    "coding_questions": 16922,
+    "system_design_questions": 16
+  }
+}
