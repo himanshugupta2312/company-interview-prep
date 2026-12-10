@@ -105,6 +105,18 @@ class QuestionDataTests(unittest.TestCase):
         self.assertGreater(data["counts"]["behavioral"], 0)
         self.assertEqual(unknown["total"], 0)
 
+    def test_a_problem_asked_by_several_companies_is_listed_once(self) -> None:
+        copy = {"type": "leetcode", "title": "Two Sum", "link": "https://leetcode.com/problems/two-sum"}
+        merged = app._one_per_problem([
+            {**copy, "company": "A", "time_windows": ["All time"]},
+            {**copy, "company": "B", "time_windows": ["Last 30 days"], "trending": True},
+        ])
+
+        self.assertEqual(len(merged), 1)
+        self.assertIsNone(merged[0]["company"])
+        self.assertEqual(merged[0]["time_windows"], ["Last 30 days", "All time"])
+        self.assertTrue(merged[0]["trending"])
+
     def test_question_search_combines_sources_and_keeps_shared_questions(self) -> None:
         with (
             patch.object(app, "SOURCES_DIRECTORY", self.sources),
@@ -118,6 +130,8 @@ class QuestionDataTests(unittest.TestCase):
         self.assertEqual(data["counts"]["system-design"], 1)
         self.assertEqual(data["counts"]["behavioral"], len(app.BEHAVIORAL_QUESTIONS))
         self.assertTrue(data["position_notice"])
+        kinds = [item["type"] for item in data["results"]]
+        self.assertEqual(kinds[:2], ["leetcode", "system-design"])
 
     def test_specialized_position_filters_by_question_topics(self) -> None:
         with (

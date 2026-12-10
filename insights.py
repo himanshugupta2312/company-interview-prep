@@ -242,7 +242,7 @@ def build_path(
         "behavioral_count": len(behavioral),
         "patterns": patterns,
         "weekly_plan": weekly,
-        "notes": _notes(company, level, questions_total),
+        "tip": "Solve each one without hints first, then redo any you could not finish in 30 minutes a few days later.",
     }
 
 
@@ -277,17 +277,3 @@ def _schedule(patterns: list[dict], design: list[dict], behavioral: list[dict], 
         plan[index % weeks]["other"].append({"kind": "Behavioral", "title": question["title"], "link": ""})
     plan[-1]["other"].append({"kind": "Mock", "title": "Do a timed mock interview and redo the two questions you struggled with most", "link": ""})
     return plan
-
-
-def _notes(company: str | None, level: str, coding_count: int) -> list[str]:
-    notes = [
-        f"{coding_count} coding questions, chosen by how often "
-        + (f"{company} asks them" if company else "companies ask them")
-        + ", with the most recent lists weighted higher.",
-        "Solve each one without hints first, then redo any you could not finish in 30 minutes a few days later.",
-    ]
-    if not company:
-        notes.append("No company selected: this is a general path built from questions many companies ask.")
-    if level in ("senior", "staff"):
-        notes.append("At this level, system design and behavioral rounds usually carry more weight than extra coding practice.")
-    return notes

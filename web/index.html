@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f7f8fa">
     <title>Company Interview Prep</title>
-    <link rel="icon" href="/logo.svg" type="image/svg+xml">
+    <link rel="icon" href="/favicon.png" type="image/png">
     <link rel="stylesheet" href="/styles.css">
     <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script><script defer src="/_vercel/insights/script.js"></script>
   </head>
@@ -13,14 +13,11 @@
     <main class="page">
       <header class="topbar">
         <a class="brand" href="/" aria-label="Company Interview Prep home">
-          <img class="brand-mark" src="/logo.svg" alt="" width="31" height="31">
-          <span>Interview Prep</span>
+          <img class="brand-logo" src="/logo.png" alt="Interview Prep: the right questions, one place to prepare" width="422" height="100">
         </a>
       </header>
 
-      <section class="hero" aria-labelledby="page-title">
-        <p class="eyebrow">YOUR INTERVIEW, BETTER PREPARED</p>
-        <h1 id="page-title">The right questions.<br><span>One place to prepare.</span></h1>
+      <section class="hero" aria-label="About">
         <p class="hero-copy">Find company interview questions, system design practice, and behavioral prompts.</p>
       </section>
 
@@ -28,17 +25,17 @@
         <div class="form-grid">
           <label class="field company-field">
             <span>Company</span>
-            <input id="company" type="search" list="company-options" placeholder="Search or choose a company" autocomplete="off">
+            <input id="company" type="search" list="company-options" placeholder="Search companies" autocomplete="off">
             <datalist id="company-options"></datalist>
           </label>
           <label class="field">
             <span>Position <span class="optional">(optional)</span></span>
-            <input id="position" type="text" placeholder="e.g. Backend Engineer" autocomplete="off">
+            <input id="position" type="text" placeholder="e.g. Backend" autocomplete="off">
           </label>
           <label class="field questions-only">
             <span>Question type</span>
             <select id="type">
-              <option value="all">All question types</option>
+              <option value="all">All types</option>
               <option value="leetcode">LeetCode</option>
               <option value="system-design">System design</option>
               <option value="behavioral">Behavioral</option>
@@ -46,7 +43,7 @@
           </label>
           <label class="field questions-only">
             <span>Search questions</span>
-            <input id="search" type="search" placeholder="Search titles or topics" autocomplete="off">
+            <input id="search" type="search" placeholder="Title or topic" autocomplete="off">
           </label>
           <label class="field questions-only">
             <span>LeetCode difficulty</span>
@@ -60,7 +57,7 @@
           <label class="field questions-only">
             <span>Asked in</span>
             <select id="period">
-              <option value="">Any time window</option>
+              <option value="">Any time</option>
               <option value="all time">All time</option>
               <option value="last 30 days">Last 30 days</option>
               <option value="last 3 months">Last 3 months</option>
@@ -80,8 +77,7 @@
       <section id="panel-path" class="panel" hidden aria-live="polite">
         <div class="panel-heading">
           <div>
-            <p class="eyebrow">PREP PATH</p>
-            <h2>A short plan instead of 1,000 questions</h2>
+            <h2>Your prep plan</h2>
             <p class="panel-copy">Uses the company chosen above (leave it blank for a general path). Questions are picked by how often the company asks them, with recent lists weighted higher.</p>
           </div>
         </div>
@@ -117,7 +113,7 @@
               </div>
             </details>
           </div>
-          <button id="path-button" class="refresh-button path-button" type="button">Build my path</button>
+          <button id="path-button" class="primary-button" type="button">Build my path</button>
         </div>
         <p id="path-error" class="error-message" role="alert" hidden></p>
         <div id="path-output"></div>
@@ -126,7 +122,6 @@
       <section class="results-section" aria-live="polite" aria-busy="false">
         <div class="results-heading">
           <div>
-            <p class="eyebrow">QUESTION BANK</p>
             <h2 id="results-title">Choose a company to get started</h2>
           </div>
           <div class="total-count"><strong id="total-count">0</strong><span>questions</span></div>

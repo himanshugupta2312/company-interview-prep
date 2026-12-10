@@ -28,6 +28,7 @@ SOURCES_DIRECTORY = REPOSITORY_ROOT / "sources"
 REFRESH_MARKER = SOURCES_DIRECTORY / ".last-refresh.json"
 AUTO_REFRESH_INTERVAL_SECONDS = 24 * 60 * 60
 SOURCE_LOCK = threading.RLock()
+RECENCY = ("Last 30 days", "Last 3 months", "Last 6 months", "More than 6 months", "All time")
 LEETCODE_REPOSITORY_URL = "https://github.com/liquidslr/leetcode-company-wise-problems"
 SYSTEM_DESIGN_REPOSITORY_URL = "https://github.com/liquidslr/system-design-notes"
 LEETCODE_WINDOW_LABELS = {
@@ -357,6 +358,25 @@ def _load_question_data() -> tuple[list[dict[str, object]], list[str], list[dict
     return leetcode, companies, system_design + behavioral
 
 
+def _one_per_problem(questions: list[dict[str, object]]) -> list[dict[str, object]]:
+    """Merge the per-company copies of each coding problem into one entry."""
+    merged: dict[str, dict[str, object]] = {}
+    general = []
+    for question in questions:
+        if question["type"] != "leetcode":
+            general.append(question)
+            continue
+        key = str(question["link"] or question["title"]).casefold()
+        entry = merged.get(key)
+        if entry is None:
+            merged[key] = entry = {**question, "company": None, "source_url": "", "time_windows": [], "trending": False}
+        entry["time_windows"] = list(dict.fromkeys([*entry["time_windows"], *question["time_windows"]]))
+        entry["trending"] = entry["trending"] or bool(question.get("trending"))
+    for entry in merged.values():
+        entry["time_windows"].sort(key=lambda window: RECENCY.index(window) if window in RECENCY else len(RECENCY))
+    return [*merged.values(), *general]
+
+
 def get_questions(filters: dict[str, str]) -> dict[str, object]:
     with SOURCE_LOCK:
         return _get_questions(filters)
@@ -420,13 +440,20 @@ def _get_questions(filters: dict[str, str]) -> dict[str, object]:
                 continue
             results.append(question)
 
-    # With a company selected, list its most frequently asked questions first.
+    if not selected_company:
+        results = _one_per_problem(results)
+
+    # Coding questions first: a company's most frequently asked, otherwise the ones the
+    # most companies ask. General practice prompts follow.
+    type_order = {"leetcode": 0, "system-design": 1, "behavioral": 2}
+
+    def popularity(item: dict[str, object]) -> float:
+        if item["type"] != "leetcode":
+            return 0
+        return insights.score(item) if selected_company else item.get("company_count", 1)
+
     results.sort(
-        key=lambda item: (
-            str(item["type"]),
-            -insights.score(item) if selected_company and item["type"] == "leetcode" else 0,
-            str(item["title"]).casefold(),
-        )
+        key=lambda item: (type_order[item["type"]], -popularity(item), str(item["title"]).casefold())
     )
     try:
         refreshed_at = json.loads(REFRESH_MARKER.read_text(encoding="utf-8")).get("refreshed_at")
@@ -507,7 +534,8 @@ def index():
 
 @app.get("/app.js")
 @app.get("/styles.css")
-@app.get("/logo.svg")
+@app.get("/logo.png")
+@app.get("/favicon.png")
 def static_asset():
     return send_from_directory(WEB_DIRECTORY, request.path.lstrip("/"))
 
@@ -593,7 +621,7 @@ class InterviewPrepHandler(BaseHTTPRequestHandler):
             ".css": "text/css; charset=utf-8",
             ".html": "text/html; charset=utf-8",
             ".js": "text/javascript; charset=utf-8",
-            ".svg": "image/svg+xml",
+            ".png": "image/png",
         }.get(path.suffix, "application/octet-stream")
         body = path.read_bytes()
         self.send_response(200)
@@ -617,7 +645,7 @@ class InterviewPrepHandler(BaseHTTPRequestHandler):
         if parsed_url.path == "/":
             self._send_file("index.html")
             return
-        if parsed_url.path in ("/app.js", "/styles.css", "/logo.svg"):
+        if parsed_url.path in ("/app.js", "/styles.css", "/logo.png", "/favicon.png"):
             self._send_file(parsed_url.path.lstrip("/"))
             return
         self.send_error(404)

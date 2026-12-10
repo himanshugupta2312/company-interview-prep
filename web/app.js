@@ -35,6 +35,8 @@ function escapeHtml(value) {
   })[character]);
 }
 
+const formatNumber = (value) => value.toLocaleString("en-US");
+
 function updateCompanyOptions(companies) {
   if (companiesLoaded) return;
   const fragment = document.createDocumentFragment();
@@ -59,13 +61,10 @@ function renderCard(question) {
   const topics = (question.topics || []).slice(0, 5)
     .map((topic) => `<span class="tag">${escapeHtml(topic)}</span>`)
     .join("");
-  const windows = (question.time_windows || [])
-    .map((window) => `<span class="window-tag">${escapeHtml(window)}</span>`)
-    .join("");
+  // Only the most recent window; "Trending" already says last 30 days.
+  const recent = question.trending ? "" : (question.time_windows || [])[0];
+  const windows = recent ? `<span class="window-tag">${escapeHtml(recent)}</span>` : "";
   const trending = question.trending ? `<span class="trend-pill">Trending · last 30 days</span>` : "";
-  const company = question.company
-    ? `<span>${escapeHtml(question.company)} · position not specified</span>`
-    : `<span>General practice · not company-specific</span>`;
   const problemLink = question.link
     ? `<a href="${escapeHtml(question.link)}" target="_blank" rel="noreferrer">Open problem ↗</a>`
     : "";
@@ -73,15 +72,13 @@ function renderCard(question) {
     ? `<a href="${escapeHtml(question.source_url)}" target="_blank" rel="noreferrer">Source ↗</a>`
     : "";
   const rate = Number.parseFloat(question.acceptance_rate);
-  const frequency = Number.parseFloat(question.frequency);
-  const popularity = question.company_count > 1
-    ? `Asked by ${question.company_count} companies${question.asked_by?.length ? ` (${question.asked_by.slice(0, 3).join(", ")}…)` : ""}`
-    : "";
-  const metrics = [
-    Number.isFinite(frequency) ? `All-time frequency ${frequency.toFixed(1)}` : "",
+  const popularity = question.company_count > 1 ? `Asked by ${question.company_count} companies` : "";
+  const details = [
     popularity,
-    Number.isFinite(rate) ? `Acceptance ${(rate * 100).toFixed(1)}%` : "",
+    // Upstream stores 58% as 0.0058; values above 0.01 are treated as ordinary fractions.
+    Number.isFinite(rate) ? `${Math.round(rate * (rate <= 0.01 ? 10000 : 100))}% acceptance` : "",
   ].filter(Boolean).join(" · ");
+  const links = [problemLink, sourceLink].filter(Boolean).join(" · ");
 
   return `
     <article class="question-card">
@@ -93,10 +90,7 @@ function renderCard(question) {
       <h3>${escapeHtml(question.title)}</h3>
       ${topics ? `<div class="tag-row">${topics}</div>` : ""}
       ${windows ? `<div class="tag-row">${windows}</div>` : ""}
-      <div class="card-footer">
-        <span>${company}${metrics ? ` · ${escapeHtml(metrics)}` : ""}</span>
-        <span>${problemLink}${problemLink && sourceLink ? " · " : ""}${sourceLink}</span>
-      </div>
+      ${details || links ? `<div class="card-footer"><span>${escapeHtml(details)}</span><span>${links}</span></div>` : ""}
     </article>`;
 }
 
@@ -106,14 +100,12 @@ function renderQuestions(data, append) {
   elements.resultsTitle.textContent = data.selected_company
     ? `${data.selected_company} interview questions`
     : "Interview question collection";
-  elements.totalCount.textContent = data.total;
+  elements.totalCount.textContent = formatNumber(data.total);
   totalResults = data.total;
-  elements.leetcodeCount.textContent = data.counts.leetcode;
+  elements.leetcodeCount.textContent = formatNumber(data.counts.leetcode);
   elements.designCount.textContent = data.counts["system-design"];
   elements.behavioralCount.textContent = data.counts.behavioral;
-  elements.positionNotice.textContent = data.selected_position
-    ? `Position “${data.selected_position}”: ${data.position_notice}`
-    : data.position_notice;
+  elements.positionNotice.textContent = data.selected_position ? "Position filtering is approximate." : "";
   elements.errorMessage.hidden = true;
   if (append) {
     elements.questionList.insertAdjacentHTML("beforeend", data.results.map(renderCard).join(""));
@@ -128,7 +120,7 @@ function renderQuestions(data, append) {
   }
   loadedCount += data.results.length;
   elements.loadMoreButton.hidden = !data.has_more;
-  elements.loadMoreButton.textContent = `Load more questions (${Math.max(0, totalResults - loadedCount)} remaining)`;
+  elements.loadMoreButton.textContent = `Load more questions (${formatNumber(Math.max(0, totalResults - loadedCount))} remaining)`;
 }
 
 function showError(message) {
@@ -298,7 +290,7 @@ function pathItem(item, done, key) {
     item.company_count > 1 ? `<span class="muted">asked by ${item.company_count} companies</span>` : "",
   ].join(" ");
   return `<label class="path-item"><input type="checkbox" data-id="${escapeHtml(id)}"${done.has(id) ? " checked" : ""}>
-    <span>${title}</span>${meta}${extra}</label>`;
+    <span class="path-body"><span class="path-title">${title}</span>${meta}${extra}</span></label>`;
 }
 
 function renderPath(path, output) {
@@ -318,7 +310,7 @@ function renderPath(path, output) {
       <span>${path.coding_count} coding · ${path.design_count} system design · ${path.behavioral_count} behavioral</span>
     </div>
     <div class="tag-row">${mix}</div>
-    <ul class="path-notes">${path.notes.map((n) => `<li>${escapeHtml(n)}</li>`).join("")}</ul>
+    <p class="path-tip">${escapeHtml(path.tip)}</p>
     ${weeks}`;
   output.querySelectorAll("input[type=checkbox]").forEach((box) => box.addEventListener("change", () => {
     const saved = readProgress();
