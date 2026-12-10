@@ -16,8 +16,6 @@ const elements = {
   errorMessage: document.querySelector("#error-message"),
   resultsSection: document.querySelector(".results-section"),
   loadMoreButton: document.querySelector("#load-more-button"),
-  syncIndicator: document.querySelector("#sync-indicator"),
-  syncLabel: document.querySelector("#sync-label"),
 };
 
 let companiesLoaded = false;
@@ -35,18 +33,6 @@ function escapeHtml(value) {
     '"': "&quot;",
     "'": "&#39;",
   })[character]);
-}
-
-function setSyncStatus(state, message) {
-  elements.syncIndicator.className = `status-dot ${state}`;
-  elements.syncLabel.textContent = message;
-}
-
-function formatTimestamp(value) {
-  if (!value) return "Not refreshed yet";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Refresh status unavailable";
-  return `Checked ${date.toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}`;
 }
 
 function updateCompanyOptions(companies) {
@@ -143,16 +129,12 @@ function renderQuestions(data, append) {
   loadedCount += data.results.length;
   elements.loadMoreButton.hidden = !data.has_more;
   elements.loadMoreButton.textContent = `Load more questions (${Math.max(0, totalResults - loadedCount)} remaining)`;
-  setSyncStatus("ready", formatTimestamp(data.refreshed_at));
-  // Hosted deployments have no refresh time to show.
-  elements.syncLabel.parentElement.hidden = !data.refreshed_at;
 }
 
 function showError(message) {
   elements.resultsSection.setAttribute("aria-busy", "false");
   elements.errorMessage.textContent = message;
   elements.errorMessage.hidden = false;
-  setSyncStatus("error", "Could not load the latest questions");
 }
 
 async function loadQuestions(offset = 0, append = false) {

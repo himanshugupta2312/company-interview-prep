@@ -69,37 +69,12 @@ a {
   font-size: 19px;
 }
 
-.sync-status {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.sync-status[hidden] {
-  display: none;
-}
-
-.status-dot,
 .count-dot {
   width: 8px;
   height: 8px;
   flex: 0 0 auto;
   border-radius: 50%;
   background: #8ba397;
-}
-
-.status-dot.ready {
-  background: #2a9a5e;
-}
-
-.status-dot.busy {
-  background: #db9d3a;
-}
-
-.status-dot.error {
-  background: #c45a4c;
 }
 
 .refresh-button {
@@ -470,11 +445,6 @@ h2 {
 
   .topbar {
     min-height: 65px;
-  }
-
-  .sync-status {
-    gap: 6px;
-    font-size: 10px;
   }
 
   .refresh-button {
