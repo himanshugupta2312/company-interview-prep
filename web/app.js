@@ -16,7 +16,6 @@ const elements = {
   errorMessage: document.querySelector("#error-message"),
   resultsSection: document.querySelector(".results-section"),
   loadMoreButton: document.querySelector("#load-more-button"),
-  refreshButton: document.querySelector("#refresh-button"),
   syncIndicator: document.querySelector("#sync-indicator"),
   syncLabel: document.querySelector("#sync-label"),
 };
@@ -145,6 +144,8 @@ function renderQuestions(data, append) {
   elements.loadMoreButton.hidden = !data.has_more;
   elements.loadMoreButton.textContent = `Load more questions (${Math.max(0, totalResults - loadedCount)} remaining)`;
   setSyncStatus("ready", formatTimestamp(data.refreshed_at));
+  // Hosted deployments have no refresh time to show.
+  elements.syncLabel.parentElement.hidden = !data.refreshed_at;
 }
 
 function showError(message) {
@@ -190,23 +191,6 @@ function scheduleSearch() {
   searchTimer = window.setTimeout(reloadActive, 180);
 }
 
-async function refreshSources() {
-  elements.refreshButton.disabled = true;
-  elements.refreshButton.textContent = "Refreshing…";
-  setSyncStatus("busy", "Checking for source updates…");
-  try {
-    const response = await fetch("/api/refresh", { method: "POST" });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || "Could not refresh sources.");
-    await loadQuestions();
-  } catch (error) {
-    showError(error.message);
-  } finally {
-    elements.refreshButton.disabled = false;
-    elements.refreshButton.textContent = "Refresh sources";
-  }
-}
-
 for (const element of [
   elements.company,
   elements.position,
@@ -221,7 +205,6 @@ for (const element of [
 ]) {
   element.addEventListener("change", () => loadQuestions());
 }
-elements.refreshButton.addEventListener("click", refreshSources);
 elements.loadMoreButton.addEventListener("click", loadMoreQuestions);
 
 // ---- Tabs: questions and prep path ----

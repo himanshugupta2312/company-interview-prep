@@ -20,8 +20,7 @@ python app.py
 
 On startup, the app checks out or fast-forwards both upstream repositories, then
 serves the UI at <http://127.0.0.1:8000>. Keep the terminal open while using it;
-press `Ctrl+C` to stop. Use **Refresh sources** in the UI to check for new
-upstream questions without restarting the app. The app also checks for changes
+press `Ctrl+C` to stop. The app checks for new upstream questions
 automatically every 24 hours while it is running. If an update fails, the app
 shows or logs the error instead of presenting it as a successful refresh.
 
@@ -51,7 +50,7 @@ Vercel functions cannot update their deployed source files at runtime.
   company-specific questions. A public behavioral-question repository is
   linked in the UI as a reference, but its content is not copied into this
   project because a reuse license was not found.
-- Upstream coding questions may be dated or incomplete. “Refresh sources”
+- Upstream coding questions may be dated or incomplete. Refreshing the sources
   checks for changes in those repositories; it cannot guarantee that any
   interview report is exhaustive or current.
 
