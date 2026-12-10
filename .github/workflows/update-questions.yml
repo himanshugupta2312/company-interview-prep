@@ -24,6 +24,9 @@ jobs:
 
       - run: pip install -r requirements.txt
 
+      # Some tests read the real source data.
+      - run: python scripts/fetch_sources.py
+
       - run: python -m unittest discover -s tests
 
       - name: Check the sources for changes
