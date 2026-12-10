@@ -59,14 +59,8 @@ a {
 }
 
 .brand-mark {
-  display: grid;
   width: 31px;
   height: 31px;
-  place-items: center;
-  border-radius: 10px;
-  background: var(--green);
-  color: white;
-  font-size: 19px;
 }
 
 .count-dot {

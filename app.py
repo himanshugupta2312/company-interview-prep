@@ -507,6 +507,7 @@ def index():
 
 @app.get("/app.js")
 @app.get("/styles.css")
+@app.get("/logo.svg")
 def static_asset():
     return send_from_directory(WEB_DIRECTORY, request.path.lstrip("/"))
 
@@ -592,6 +593,7 @@ class InterviewPrepHandler(BaseHTTPRequestHandler):
             ".css": "text/css; charset=utf-8",
             ".html": "text/html; charset=utf-8",
             ".js": "text/javascript; charset=utf-8",
+            ".svg": "image/svg+xml",
         }.get(path.suffix, "application/octet-stream")
         body = path.read_bytes()
         self.send_response(200)
@@ -615,7 +617,7 @@ class InterviewPrepHandler(BaseHTTPRequestHandler):
         if parsed_url.path == "/":
             self._send_file("index.html")
             return
-        if parsed_url.path in ("/app.js", "/styles.css"):
+        if parsed_url.path in ("/app.js", "/styles.css", "/logo.svg"):
             self._send_file(parsed_url.path.lstrip("/"))
             return
         self.send_error(404)
